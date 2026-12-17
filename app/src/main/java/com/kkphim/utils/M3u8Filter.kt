@@ -16,11 +16,15 @@ object M3u8Filter {
 
             if (line == "#EXT-X-DISCONTINUITY") {
                 var j = i + 1
+                var hasMethodNone = false
                 var segmentCount = 0
-                
+
                 while (j < lines.size && lines[j].trim() != "#EXT-X-DISCONTINUITY") {
                     val current = lines[j].trim()
                     if (current.isNotEmpty()) {
+                        if (current.startsWith("#EXT-X-KEY") && current.contains("METHOD=NONE", ignoreCase = true)) {
+                            hasMethodNone = true
+                        }
                         if (!current.startsWith("#") && (current.contains(".ts") || current.contains("segment"))) {
                             segmentCount++
                         }
@@ -28,13 +32,25 @@ object M3u8Filter {
                     j++
                 }
 
-                if (segmentCount in 5..20) {
+                val enclosedByDiscontinuity = j < lines.size && lines[j].trim() == "#EXT-X-DISCONTINUITY"
+
+                // Rule mới: block kẹp giữa 2 #EXT-X-DISCONTINUITY và có #EXT-X-KEY:METHOD=NONE
+                // => xóa toàn bộ block, bất kể có bao nhiêu segment (kể cả chỉ 1).
+                if (hasMethodNone && enclosedByDiscontinuity) {
                     i = j + 1
                     continue
-                } else {
-                    i++ 
+                }
+
+                // Rule cũ: block có 5..20 segment thì xóa.
+                // (Không áp dụng cho case "chỉ loại bỏ convertv trong link" như ví dụ người dùng.)
+                if (segmentCount in 5..20) {
+                    i = if (enclosedByDiscontinuity) j + 1 else j
                     continue
                 }
+
+                // Không match rule xóa nào => giữ block, chỉ bỏ marker DISCONTINUITY hiện tại.
+                i++
+                continue
             }
 
             var processedLine = line.replace(convertRegex, "")
