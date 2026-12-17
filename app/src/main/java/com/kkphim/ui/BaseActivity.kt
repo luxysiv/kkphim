@@ -30,7 +30,7 @@ abstract class BaseActivity : AppCompatActivity() {
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe { connectivity ->
-                val currentStatus = (connectivity.state() == android.net.NetworkInfo.State.CONNECTED)
+                val currentStatus = connectivity.state().name == "CONNECTED"
                 val wasConnected = isConnected
                 isConnected = currentStatus
 

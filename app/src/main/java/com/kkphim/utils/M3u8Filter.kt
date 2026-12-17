@@ -6,13 +6,15 @@ object M3u8Filter {
         val lines = rawContent.lines()
         val result = mutableListOf<String>()
         val baseUrl = originalUrl.substringBeforeLast("/") + "/"
-        
         val convertRegex = Regex("convertv\\d+")
 
         var i = 0
         while (i < lines.size) {
             val line = lines[i].trim()
-            if (line.isEmpty()) { i++; continue }
+            if (line.isEmpty()) {
+                i++
+                continue
+            }
 
             if (line == "#EXT-X-DISCONTINUITY") {
                 var j = i + 1
@@ -34,26 +36,21 @@ object M3u8Filter {
 
                 val enclosedByDiscontinuity = j < lines.size && lines[j].trim() == "#EXT-X-DISCONTINUITY"
 
-                // Rule mới: block kẹp giữa 2 #EXT-X-DISCONTINUITY và có #EXT-X-KEY:METHOD=NONE
-                // => xóa toàn bộ block, bất kể có bao nhiêu segment (kể cả chỉ 1).
                 if (hasMethodNone && enclosedByDiscontinuity) {
                     i = j + 1
                     continue
                 }
 
-                // Rule cũ: block có 5..20 segment thì xóa.
-                // (Không áp dụng cho case "chỉ loại bỏ convertv trong link" như ví dụ người dùng.)
                 if (segmentCount in 5..20) {
                     i = if (enclosedByDiscontinuity) j + 1 else j
                     continue
                 }
 
-                // Không match rule xóa nào => giữ block, chỉ bỏ marker DISCONTINUITY hiện tại.
                 i++
                 continue
             }
 
-            var processedLine = line.replace(convertRegex, "")
+            val processedLine = line.replace(convertRegex, "")
 
             when {
                 !processedLine.startsWith("#") -> {
@@ -61,8 +58,8 @@ object M3u8Filter {
                     result.add(fullUrl)
                 }
                 processedLine.startsWith("#EXT-X-KEY") -> {
-                    val fixedKey = if (processedLine.contains("URI=\"http")) processedLine 
-                                  else processedLine.replace("URI=\"", "URI=\"$baseUrl")
+                    val fixedKey = if (processedLine.contains("URI=\"http")) processedLine
+                    else processedLine.replace("URI=\"", "URI=\"$baseUrl")
                     result.add(fixedKey)
                 }
                 processedLine != "#EXT-X-DISCONTINUITY" -> {

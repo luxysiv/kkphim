@@ -32,7 +32,6 @@ class MainActivity : BaseActivity() {
     }
 
     private fun initFragments() {
-        val fm = supportFragmentManager
         homeFragment = findOrCreate(TAG_HOME) { HomeFragment() }
         discoverFragment = findOrCreate(TAG_DISCOVER) { DiscoverFragment() }
         searchFragment = findOrCreate(TAG_SEARCH) { SearchFragment() }

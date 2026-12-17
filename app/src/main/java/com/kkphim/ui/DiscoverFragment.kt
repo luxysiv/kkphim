@@ -55,7 +55,9 @@ class DiscoverFragment : Fragment() {
             )
             setTextColor(ContextCompat.getColor(context, R.color.chip_text))
             chipStrokeWidth = 0f
-            chipCornerRadius = 8f
+            shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+                .setAllCornerSizes(8f * resources.displayMetrics.density)
+                .build()
             setOnClickListener { onClick() }
         }
     }
